@@ -18,4 +18,4 @@ Data: [Online Retail II UCI](https://www.kaggle.com/datasets/mashlyn/online-reta
 
 ## Contact
 
-[LinkedIn](https://www.linkedin.com/in/bhavana-kunisetty) · kunisettybhavana29@gmail.com
+[LinkedIn](https://www.linkedin.com/in/bhavanakunisetty) · kunisettybhavana29@gmail.com
