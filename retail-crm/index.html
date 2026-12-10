@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail CRM Segmentation Case Study</title>
+<meta name="claude:search" content="A business analysis case study on customer segmentation for an online retail CRM. Readers see RFM segments with customer and revenue shares, revenue concentration, segment business rules, AS-IS and TO-BE campaign flows, requirements, user stories, a traceability matrix, UAT scenarios and the SQL used. Styled like a journal article in ultramarine and orange. Also a BA portfolio page.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm analyst's report, finding first, evidence after.
+   IDEA: a journal article about who a retailer's customers really are.
+   PICTURE: each segment's share of customers next to its share of revenue.
+   COLOUR and TYPE: white, ink, ultramarine for customers, orange for revenue; Spectral titles, Inter body.
+   LAYOUT: one reading column, wide figures, tables that stack on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--ink2:light-dark(#55524e,#a9a8b8);--line:light-dark(#e6e4ef,#262838);--soft:light-dark(#f4f4fa,#161828);--blue:light-dark(#1d2bd8,#7d86ff);--orange:light-dark(#e2621b,#ff8c4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,4vw,34px);margin-bottom:10px}h3{font-size:21px;margin-bottom:6px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.col{max-width:960px;margin:0 auto}
+p{max-width:68ch}.muted{color:var(--ink2)}a{color:var(--blue)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding:14px max(5vw,16px);font-size:14px}
+.top b{font-weight:600}.top nav{display:flex;flex-wrap:wrap;gap:4px 18px}.top a{text-decoration:none}
+.kicker{color:var(--blue);font-weight:600;font-size:14px;margin-bottom:12px}
+h1{font-size:clamp(32px,5.4vw,52px);line-height:1.05;max-width:20ch}
+.solo{font-size:14px;font-weight:500;margin:14px 0 0}
+.lede{font-size:18px;color:var(--ink2);margin:10px 0 26px}
+.hero{background:var(--soft);border-radius:14px;padding:clamp(16px,3vw,28px)}
+.hero .legend{margin-top:0}
+.seg{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr);gap:4px 14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.seg:last-child{border-bottom:0}
+.seg .name{font-size:15px;font-weight:500}.seg .name small{display:block;font-weight:400;font-size:12.5px;color:var(--ink2);line-height:1.3}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin:14px 0 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.pair{display:grid;gap:3px}
+.row{display:flex;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink2);white-space:nowrap}
+.bar{height:16px;border-radius:0 5px 5px 0;flex:none}
+@media(max-width:600px){.seg{grid-template-columns:96px minmax(0,1fr)}.seg .name{font-size:13.5px}.seg .name small{display:none}}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:26px;border-top:1px solid var(--line)}
+.figs div{padding:14px 14px 0 0}.figs b{display:block;font-family:Spectral,serif;font-size:clamp(26px,3.6vw,34px);font-weight:600;line-height:1.1;white-space:nowrap}
+.figs span{font-size:14px;color:var(--ink2)}
+@media(max-width:700px){.figs{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}}
+</style>
+<div class="top"><b>Bhavana Kunisetty · Business Analyst</b>
+<nav class="scroll"><a href="#problem">Problem</a><a href="#findings">Findings</a><a href="#rules">Rules</a><a href="#process">Process</a><a href="#requirements">Requirements</a><a href="#testing">UAT</a><a href="#sql">SQL</a><a href="#contact">Contact</a></nav></div>
+
+<header class="band"><div class="col">
+<div class="kicker">Business analysis case study · Retail CRM</div>
+<h1>One in seven customers brings in 62% of the revenue</h1>
+<p class="solo">Solo project · Dec 2026 · SQL (SQLite), customer segmentation, BRD, user stories, UAT</p>
+<p class="lede">I segmented 5,878 customers of a UK online gift retailer by how recently and how often they buy, then designed the CRM module that would keep the best customers close and win back the ones who are slipping away.</p>
+
+<div class="hero" aria-label="Share of customers and share of revenue for each segment">
+  <div class="legend"><span><i style="background:var(--blue)"></i>Share of customers</span><span><i style="background:var(--orange)"></i>Share of revenue</span></div>
+  <div id="segs"></div>
+</div>
+
+<div class="figs">
+  <div><b>77%</b><span>of revenue from the top 20% of customers</span></div>
+  <div><b>1,024</b><span>repeat buyers gone quiet for 3 to 12 months</span></div>
+  <div><b>£2.0M</b><span>historic spend of those at-risk customers</span></div>
+  <div><b>72%</b><span>of customers bought more than once</span></div>
+</div>
+</div></header>
+
+<style>
+.qs{background:var(--soft);border-radius:12px;padding:18px 22px;margin-top:18px}
+.qs ol{margin:8px 0 0;padding-left:20px}.qs li{margin:4px 0}
+.flow{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;padding:0;list-style:none}
+.flow li{flex:1 1 150px;border:1px solid var(--line);border-radius:10px;padding:14px}
+.flow b{display:block;font-size:15px;margin-bottom:2px}.flow span{font-size:14px;color:var(--ink2)}
+</style>
+<section class="band" id="problem" style="border-top:1px solid var(--line)"><div class="col">
+<h2>The problem</h2>
+<p>A retailer that treats every customer the same spends the same effort on a customer who orders every month as on one who bought once two years ago. Without segments in the CRM, nobody notices when a regular customer stops ordering until the revenue is already gone.</p>
+<div class="qs"><b>What I set out to answer</b>
+<ol><li>Which customers bring in most of the revenue?</li><li>How many good customers are slipping away, and how much did they used to spend?</li><li>What simple rules could a CRM use to put every customer in a segment automatically?</li><li>What should the CRM do for each segment?</li></ol></div>
+<h3 style="margin-top:34px">How I worked</h3>
+<ol class="flow">
+<li><b>Data</b><span>1,067,371 transaction rows from the public Online Retail II dataset</span></li>
+<li><b>Cleaning in SQL</b><span>Removed cancellations, duplicates, blank customers and zero-price rows</span></li>
+<li><b>RFM analysis</b><span>Recency, frequency and revenue for each customer</span></li>
+<li><b>Segment rules</b><span>Six segments a CRM can calculate every day</span></li>
+<li><b>Requirements</b><span>5 requirements, user stories and acceptance criteria</span></li>
+<li><b>Testing</b><span>8 UAT scenarios and a traceability matrix</span></li>
+</ol>
+</div></section>
+
+<style>
+.finding{border-top:1px solid var(--line);padding-top:26px;margin-top:30px}
+.finding:first-of-type{border:0;margin-top:10px;padding-top:0}
+.bars{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr);gap:8px 14px;align-items:center;margin-top:14px}
+.bars .lab{font-size:15px;text-align:right}
+.bars .bar{height:22px}
+@media(max-width:600px){.bars{grid-template-columns:86px minmax(0,1fr)}.bars .lab{font-size:13px}}
+.note{font-size:14px;color:var(--ink2);margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--ink2);border-bottom:2px solid var(--ink);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top}
+td:first-child{font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+<section class="band" id="findings" style="border-top:1px solid var(--line)"><div class="col">
+<h2>What the data shows</h2>
+<p class="muted">Clean data: 779,425 line items, 36,969 orders, 5,878 customers and £17.4M revenue between December 2009 and December 2011.</p>
+
+<div class="finding">
+<h3>Revenue sits with a small group of customers</h3>
+<p>The top 20% of customers by spend bring in 77.2% of revenue. The bottom 40% together bring in 4%. Losing a handful of top customers hurts more than losing hundreds of small ones.</p>
+<div class="bars" id="quint"></div>
+<p class="note">Customers split into five equal groups of about 1,176 by total spend.</p>
+</div>
+
+<div class="finding">
+<h3>Champions are 14.5% of customers but 61.8% of revenue</h3>
+<p>850 customers have ordered in the last 90 days and at least 10 times overall. They average 23 orders and £12,642 each. These are the customers the business cannot afford to lose.</p>
+</div>
+
+<div class="finding">
+<h3>1,024 repeat buyers have gone quiet, and they used to spend £2.0M</h3>
+<p>These customers ordered at least twice, averaging 5 orders and £1,946 each, but have not ordered in 3 to 12 months. They already know the store, so a win-back campaign is far cheaper than finding new customers.</p>
+</div>
+
+<div class="finding">
+<h3>Every segment in numbers</h3>
+<div class="scroll" style="margin-top:12px">
+<table class="stack"><thead><tr><th>Segment</th><th class="n">Customers</th><th class="n">% customers</th><th class="n">Revenue</th><th class="n">% revenue</th><th class="n">Avg spend</th><th class="n">Avg orders</th></tr></thead><tbody id="segtable"></tbody></table>
+</div>
+<p class="note">Revenue is total spend over the two years. Reference date for recency: 10 Dec 2011, the day after the last order.</p>
+</div>
+</div></section>
+
+<style>
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+@media(max-width:760px){.rules{grid-template-columns:minmax(0,1fr)}}
+.rule{border:1px solid var(--line);border-radius:12px;padding:16px}
+.rule b{display:block;font-size:16px}.rule .if{font-size:14px;color:var(--ink2);margin:4px 0 8px}.rule .do{font-size:14.5px}
+</style>
+<section class="band" id="rules" style="border-top:1px solid var(--line)"><div class="col">
+<h2>Segment rules for the CRM</h2>
+<p class="muted">Simple rules the CRM recalculates every night, so each customer always sits in exactly one segment. Each segment gets its own action.</p>
+<div class="rules" id="rulecards"></div>
+</div></section>
+
+<style>
+.maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
+@media(max-width:760px){.maps{grid-template-columns:minmax(0,1fr)}}
+.map{border:1px solid var(--line);border-radius:12px;padding:18px}
+.map h3{font-size:19px}.map ol{list-style:none;padding:0;margin:14px 0 0}
+.map li{position:relative;padding:9px 12px;border-radius:8px;background:var(--soft);font-size:15px;margin-bottom:18px}
+.map li:not(:last-child)::after{content:"↓";position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);font-size:13px;color:var(--ink2);line-height:18px}
+.map li small{display:block;color:var(--ink2);font-size:13px}
+.map li.pain{background:color-mix(in srgb,var(--orange) 16%,transparent)}
+.map li.new{background:color-mix(in srgb,var(--blue) 14%,transparent)}
+.map li em{font-style:normal;font-size:12px;font-weight:600;color:var(--blue);margin-left:6px;white-space:nowrap}
+</style>
+<section class="band" id="process" style="border-top:1px solid var(--line)"><div class="col">
+<h2>Process: without segments and with them</h2>
+<p class="muted">Without segments, campaigns go to everyone and nobody watches who stops buying. With them, the CRM decides who gets what, and flags customers the moment they start to drift.</p>
+<div class="maps">
+<div class="map"><h3>AS-IS</h3><ol>
+<li>Customer orders<small>Order saved, no customer score</small></li><li>Marketing plans a campaign</li><li>Same offer sent to the whole list<small>Champions and lost customers treated alike</small></li>
+<li class="pain">A regular customer stops ordering<small>Nobody notices until revenue drops</small></li></ol></div>
+<div class="map"><h3>TO-BE</h3><ol>
+<li class="new">Nightly job updates each customer's recency, orders and spend<em>BR-01</em></li><li class="new">Rules place every customer in a segment<em>BR-02</em></li><li class="new">Customer moves into At risk → win-back offer sent automatically<em>BR-03</em></li>
+<li class="new">Champions get loyalty rewards and early access<em>BR-04</em></li><li class="new">Dashboard shows segment sizes and movement each month<em>BR-05</em></li></ol></div>
+</div>
+</div></section>
+
+<style>
+.stories{display:grid;gap:12px;margin-top:18px}
+.story{border:1px solid var(--line);border-radius:12px;padding:16px}
+.story .id{font-size:13px;font-weight:600;color:var(--blue)}
+.story p{margin:4px 0 8px}.story ul{margin:0;padding-left:20px;font-size:14.5px;color:var(--ink2)}
+</style>
+<section class="band" id="requirements" style="border-top:1px solid var(--line)"><div class="col">
+<h2>Requirements and traceability</h2>
+<p class="muted">Five business requirements, each linked to a user story and the UAT cases that prove it works.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Requirement</th><th>What it does</th><th>Story</th><th>UAT</th></tr></thead><tbody id="rtm"></tbody></table></div>
+<h3 style="margin-top:34px">User stories</h3>
+<div class="stories" id="stories"></div>
+</div></section>
+
+<section class="band" id="testing" style="border-top:1px solid var(--line)"><div class="col">
+<h2>UAT scenarios</h2>
+<p class="muted">Eight test cases the business would run before sign-off. The test data comes from real customers in the dataset.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Test</th><th>Req.</th><th>Scenario</th><th>Expected result</th></tr></thead><tbody id="uat"></tbody></table></div>
+</div></section>
+
+<style>
+.recs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+@media(max-width:700px){.recs{grid-template-columns:minmax(0,1fr)}}
+.recs div{background:var(--soft);border-radius:12px;padding:18px}.recs b{display:block;margin-bottom:4px}.recs span{color:var(--ink2);font-size:15px}
+details{border:1px solid var(--line);border-radius:12px;margin-top:18px}
+summary{cursor:pointer;padding:14px 18px;font-weight:600;min-height:44px}
+.sqlwrap{position:relative;border-top:1px solid var(--line)}
+pre{margin:0;padding:18px;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border-radius:0 0 12px 12px}
+.copy{position:absolute;top:10px;right:10px;font:500 13px Inter,sans-serif;padding:8px 14px;min-height:36px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
+.copy:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+footer{border-top:1px solid var(--line);font-size:15px}
+footer .links{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:10px}
+</style>
+<section class="band" style="border-top:1px solid var(--line)"><div class="col">
+<h2>Recommendations</h2>
+<div class="recs">
+<div><b>Protect the Champions first</b><span>850 customers carry 62% of revenue. Give them a named contact, early access and a loyalty tier before spending on anyone else.</span></div>
+<div><b>Win back the At-risk group</b><span>1,024 customers who used to order regularly. A personal win-back offer to them is the biggest quick revenue opportunity.</span></div>
+<div><b>Turn first orders into second orders</b><span>365 recent one-time buyers. A follow-up offer within 30 days of the first order builds the habit.</span></div>
+<div><b>Spend little on Lost customers</b><span>1,604 customers silent for over a year. One low-cost reactivation email, then stop.</span></div>
+</div>
+</div></section>
+
+<section class="band" id="sql" style="border-top:1px solid var(--line)"><div class="col">
+<h2>The SQL behind the analysis</h2>
+<p class="muted">Every number on this page comes from these queries, run in SQLite on the raw CSV.</p>
+<details><summary>Show the SQL (cleaning, RFM, segments, revenue concentration)</summary>
+<div class="sqlwrap"><button class="copy" id="copybtn" type="button">Copy</button><pre id="sqltext">-- Retail CRM customer segmentation: Online Retail II (UCI), Dec 2009 to Dec 2011
+-- Run in SQLite (DB Browser for SQLite) after importing online_retail_II.csv as table &quot;sales&quot;.
+
+-- 1. Clean the data: drop exact duplicate rows, cancellations (invoice starts with C),
+--    rows with no customer ID, and rows with zero or negative quantity or price.
+CREATE VIEW clean_sales AS
+SELECT DISTINCT invoice, stock_code, description, quantity, invoice_date, price, customer_id, country
+FROM sales
+WHERE customer_id IS NOT NULL
+  AND invoice NOT LIKE &#x27;C%&#x27;
+  AND quantity &gt; 0
+  AND price &gt; 0;
+
+-- 2. Data overview
+SELECT COUNT(*)                     AS line_items,
+       COUNT(DISTINCT invoice)      AS orders,
+       COUNT(DISTINCT customer_id)  AS customers,
+       ROUND(SUM(quantity * price)) AS revenue_gbp
+FROM clean_sales;
+
+-- 3. One row per customer: recency, frequency, monetary (RFM).
+--    Reference date = the day after the last order in the data (2011-12-10).
+CREATE VIEW customer_rfm AS
+SELECT customer_id,
+       CAST(julianday(&#x27;2011-12-10&#x27;) - julianday(MAX(invoice_date)) AS INT) AS recency_days,
+       COUNT(DISTINCT invoice)                                             AS orders,
+       ROUND(SUM(quantity * price), 2)                                     AS revenue_gbp
+FROM clean_sales
+GROUP BY customer_id;
+
+-- 4. Segment rules (these become the CRM business rules BR-R01 to BR-R03)
+CREATE VIEW customer_segments AS
+SELECT *,
+  CASE
+    WHEN recency_days &lt;= 90  AND orders &gt;= 10 THEN &#x27;Champions&#x27;
+    WHEN recency_days &lt;= 90  AND orders &gt;= 2  THEN &#x27;Loyal&#x27;
+    WHEN recency_days &lt;= 90                   THEN &#x27;New / one-time&#x27;
+    WHEN recency_days &lt;= 365 AND orders &gt;= 2  THEN &#x27;At risk&#x27;
+    WHEN recency_days &lt;= 365                  THEN &#x27;Drifting one-time&#x27;
+    ELSE &#x27;Lost&#x27;
+  END AS segment
+FROM customer_rfm;
+
+-- 5. Segment sizes and revenue share
+SELECT segment,
+       COUNT(*)                                                     AS customers,
+       ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM customer_segments), 1) AS pct_customers,
+       ROUND(SUM(revenue_gbp))                                      AS revenue_gbp,
+       ROUND(100.0 * SUM(revenue_gbp) / (SELECT SUM(revenue_gbp) FROM customer_segments), 1) AS pct_revenue,
+       ROUND(AVG(revenue_gbp))                                      AS avg_revenue_gbp,
+       ROUND(AVG(orders), 1)                                        AS avg_orders
+FROM customer_segments
+GROUP BY segment
+ORDER BY revenue_gbp DESC;
+
+-- 6. Repeat purchase rate
+SELECT ROUND(100.0 * SUM(orders &gt;= 2) / COUNT(*), 1) AS repeat_rate_pct
+FROM customer_rfm;
+
+-- 7. Revenue concentration: share of revenue from the top 20% of customers
+WITH ranked AS (
+  SELECT revenue_gbp, NTILE(5) OVER (ORDER BY revenue_gbp DESC) AS quintile
+  FROM customer_rfm
+)
+SELECT quintile,
+       COUNT(*) AS customers,
+       ROUND(100.0 * SUM(revenue_gbp) / (SELECT SUM(revenue_gbp) FROM customer_rfm), 1) AS pct_revenue
+FROM ranked
+GROUP BY quintile
+ORDER BY quintile;
+</pre></div>
+</details>
+</div></section>
+
+<footer class="band" id="contact"><div class="col">
+<h2>Bhavana Kunisetty</h2>
+<p class="muted" style="margin:4px 0 0">Business Analyst · Hyderabad · open to BA and pre-sales roles</p>
+<div class="links"><a href="https://www.linkedin.com/in/bhavana-kunisetty" target="_blank" rel="noopener">LinkedIn</a><span>kunisettybhavana29@gmail.com</span><a href="https://kunisettybhavana29-arch.github.io/olist-delivery-analysis/" target="_blank" rel="noopener">Olist delivery case study</a><a href="https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci" target="_blank" rel="noopener">Online Retail II dataset</a></div>
+<p class="note">Data: Online Retail II (UCI Machine Learning Repository, via Kaggle), a UK online gift retailer, Dec 2009 to Dec 2011. Analysis and documents are my own work.</p>
+</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>n.toLocaleString("en-GB");
+const segs=[
+ ["Champions","Ordered in last 90 days, 10+ orders",850,14.5,10745307,61.8,12642,23.2],
+ ["Loyal","Last 90 days, 2 to 9 orders",1674,28.5,3099512,17.8,1852,4.7],
+ ["At risk","3 to 12 months quiet, 2+ orders",1024,17.4,1992230,11.5,1946,5.1],
+ ["Lost","Quiet for over a year",1604,27.3,1278308,7.4,797,2.2],
+ ["New / one-time","Last 90 days, 1 order",365,6.2,138602,0.8,380,1.0],
+ ["Drifting one-time","3 to 12 months quiet, 1 order",361,6.1,120846,0.7,335,1.0]];
+const W=(v,max)=>`calc(${v/max} * (100% - 52px))`;
+document.getElementById("segs").innerHTML=segs.map(s=>`<div class="seg"><div class="name">${esc(s[0])}<small>${esc(s[1])}</small></div><div class="pair"><div class="row"><div class="bar" style="width:${W(s[3],62)};background:var(--blue)"></div>${s[3].toFixed(1)}%</div><div class="row"><div class="bar" style="width:${W(s[5],62)};background:var(--orange)"></div>${s[5].toFixed(1)}%</div></div></div>`).join("");
+document.getElementById("segtable").innerHTML=segs.map(s=>`<tr><td>${esc(s[0])}</td><td class="n">${fmt(s[2])}</td><td class="n">${s[3].toFixed(1)}%</td><td class="n">£${fmt(s[4])}</td><td class="n">${s[5].toFixed(1)}%</td><td class="n">£${fmt(s[6])}</td><td class="n">${s[7].toFixed(1)}</td></tr>`).join("");
+
+const q=[["Top 20%",77.2],["Second 20%",12.8],["Third 20%",6.0],["Fourth 20%",2.9],["Bottom 20%",1.1]];
+document.getElementById("quint").innerHTML=q.map((r,i)=>`<div class="lab">${esc(r[0])}</div><div class="row"><div class="bar" style="width:${W(r[1],78)};background:${i===0?"var(--orange)":"color-mix(in srgb,var(--orange) 45%,transparent)"}"></div>${r[1].toFixed(1)}%</div>`).join("");
+
+const rules=[
+ ["Champions","Last order ≤ 90 days ago and 10+ orders","Loyalty tier, early access to new ranges, named account contact"],
+ ["Loyal","Last order ≤ 90 days ago and 2 to 9 orders","Cross-sell related products, invite to loyalty tier"],
+ ["New / one-time","Last order ≤ 90 days ago and 1 order","Second-order offer within 30 days of first order"],
+ ["At risk","Last order 91 to 365 days ago and 2+ orders","Automatic win-back offer and a personal follow-up"],
+ ["Drifting one-time","Last order 91 to 365 days ago and 1 order","One reminder with best-sellers"],
+ ["Lost","Last order more than 365 days ago","One low-cost reactivation email, then suppress"]];
+document.getElementById("rulecards").innerHTML=rules.map(r=>`<div class="rule"><b>${esc(r[0])}</b><div class="if">If: ${esc(r[1])}</div><div class="do">CRM action: ${esc(r[2])}</div></div>`).join("");
+
+const rtm=[["BR-01","Customer RFM profile","Store each customer's days since last order, order count and total spend, refreshed nightly","US-01","UAT-01, UAT-02"],
+ ["BR-02","Automatic segmentation","Place every customer in one segment using the segment rules","US-02","UAT-03, UAT-04"],
+ ["BR-03","At-risk win-back","Trigger a win-back offer when a repeat buyer moves into At risk","US-03","UAT-05, UAT-06"],
+ ["BR-04","Champions loyalty","Enrol Champions in a loyalty tier and flag them to account managers","US-04","UAT-07"],
+ ["BR-05","Segment dashboard","Show segment sizes, revenue share and month-on-month movement","US-05","UAT-08"]];
+const tr=rows=>rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+document.getElementById("rtm").innerHTML=tr(rtm);
+
+const stories=[
+ ["US-01","As a CRM manager, I want each customer's recency, order count and total spend on their profile, so that I can see how valuable and how active they are.",["Values recalculate every night from completed orders","Cancelled orders and returns are excluded","Profile shows the date of the last order"]],
+ ["US-02","As a marketing manager, I want every customer placed in a segment automatically, so that I can target campaigns without building lists by hand.",["Each customer is in exactly one segment","Segment follows the rules table, recalculated nightly","Segment change is logged with old and new segment and date"]],
+ ["US-03","As a retention manager, I want a win-back offer sent when a repeat buyer becomes At risk, so that we contact them before they are lost.",["Triggered only when a customer moves into At risk","Offer is sent once per customer per 90 days","Customers who opted out of marketing are skipped"]],
+ ["US-04","As an account manager, I want Champions flagged on my dashboard, so that I can give them priority service.",["Champions show a loyalty badge on their profile","Account manager is notified when a customer becomes or stops being a Champion"]],
+ ["US-05","As a head of sales, I want a monthly segment dashboard, so that I can see whether we are gaining or losing good customers.",["Shows customers and revenue share per segment","Shows how many customers moved between segments since last month","Filters by country"]]];
+document.getElementById("stories").innerHTML=stories.map(s=>`<div class="story"><div class="id">${esc(s[0])}</div><p>${esc(s[1])}</p><ul>${s[2].map(a=>`<li>${esc(a)}</li>`).join("")}</ul></div>`).join("");
+
+const uat=[["UAT-01","BR-01","Check RFM values for a customer with several orders","Recency, orders and spend match the order history"],
+ ["UAT-02","BR-01","Customer with a cancelled order","Cancelled order is not counted in orders or spend"],
+ ["UAT-03","BR-02","Customer with 12 orders, last order 30 days ago","Segment is Champions"],
+ ["UAT-04","BR-02","Customer with 3 orders, last order 200 days ago","Segment is At risk"],
+ ["UAT-05","BR-03","Loyal customer passes 90 days without an order","Moves to At risk and win-back offer is sent"],
+ ["UAT-06","BR-03","At-risk customer who opted out of marketing","No offer is sent, change is still logged"],
+ ["UAT-07","BR-04","Customer places their 10th order","Loyalty badge shown and account manager notified"],
+ ["UAT-08","BR-05","Open dashboard for last month","Segment counts and revenue shares match the SQL results"]];
+document.getElementById("uat").innerHTML=tr(uat);
+
+const btn=document.getElementById("copybtn");
+btn.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(document.getElementById("sqltext").textContent);btn.textContent="Copied"}catch(e){btn.textContent="Select and copy"}setTimeout(()=>btn.textContent="Copy",1800)});
+}
+</script>
+</body>
+</html>
